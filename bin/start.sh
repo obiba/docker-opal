@@ -66,8 +66,9 @@ fi
 #
 # Opal keeps its own configuration (projects, permissions, users, registered databases...) in an
 # embedded H2 database under $OPAL_HOME/data/config. Point it at a PostgreSQL server instead with
-# POSTGRESCONFIG_HOST. This has to be set before the first start: Opal writes its configuration
-# to whatever is configured at that moment.
+# POSTGRESCONFIG_HOST. This has to be set before the first start (Opal writes its configuration
+# to whatever is configured at that moment), unless POSTGRESCONFIG_MIGRATE_EMBEDDED copies the
+# existing embedded configuration over.
 #
 
 if [ -n "$POSTGRESCONFIG_HOST" ]
@@ -91,6 +92,15 @@ then
   set_property "config.datasource.username" "$DB_USER" "$OPAL_HOME/conf/opal-config.properties"
   set_property "config.datasource.password" "$POSTGRESCONFIG_PASSWORD" "$OPAL_HOME/conf/opal-config.properties"
   set_property "config.hibernate.dialect" "org.hibernate.dialect.PostgreSQLDialect" "$OPAL_HOME/conf/opal-config.properties"
+
+  # One-time copy of the embedded H2 configuration (data/config) to PostgreSQL (Opal 6.3.0+).
+  # Written either way: the properties file is on the volume, so unsetting the variable must clear it.
+  if [ "$POSTGRESCONFIG_MIGRATE_EMBEDDED" = "true" ]
+  then
+    set_property "config.datasource.migrateEmbedded" "true" "$OPAL_HOME/conf/opal-config.properties"
+  else
+    set_property "config.datasource.migrateEmbedded" "false" "$OPAL_HOME/conf/opal-config.properties"
+  fi
 
   # Opal refuses to start when its configuration database is unreachable, and a database container
   # started at the same time is usually not ready yet.
