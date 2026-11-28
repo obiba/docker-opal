@@ -63,7 +63,9 @@ docker compose -f docker-compose.postgres.yml up
 ```
 
 The `POSTGRESCONFIG_*` variables are in the compose file from the start, which is what the
-configuration database needs: they cannot be added to an Opal that has already started once.
+configuration database needs: added to an Opal that has already started once, they give it an
+empty configuration, unless [the embedded one is migrated](#migrating-the-embedded-database)
+(Opal 6.3.0+).
 
 Everything in it, Opal's home, the two PostgreSQL servers and Rock's home, is on a named volume
 (`opal-home-pg`, `opal-config-pg`, `opal-data-pg`, `rock-home-pg`), so a `docker compose down`
@@ -95,6 +97,7 @@ docker run -e POSTGRESCONFIG_HOST=postgres -e POSTGRESCONFIG_PASSWORD=secret obi
 | `POSTGRESCONFIG_DATABASE` | an existing, empty database, `opal_config` by default. Opal creates the schema itself |
 | `POSTGRESCONFIG_USER` | defaults to `opal` |
 | `POSTGRESCONFIG_PASSWORD` | required: the embedded database uses a password Opal generates, an external one uses the server's |
+| `POSTGRESCONFIG_MIGRATE_EMBEDDED` | `true` to copy the embedded configuration database to PostgreSQL at startup (Opal 6.3.0+), see [Migrating the embedded database](#migrating-the-embedded-database) |
 
 These are written to `config.datasource.*` and `config.hibernate.dialect` in
 `conf/opal-config.properties` at every start, and Opal waits for the port to answer before
@@ -106,7 +109,8 @@ Two things to know:
   configured at that moment, and pointing an Opal that already has a configuration at an empty
   PostgreSQL gives an Opal with an empty configuration: no administrator password set, no
   databases registered, no projects. The `.set_password.done` and `.first_run.done` markers in
-  `OPAL_HOME` are not reset, so the first-run setup does not run again either.
+  `OPAL_HOME` are not reset, so the first-run setup does not run again either. To move an
+  existing configuration, see [Migrating the embedded database](#migrating-the-embedded-database).
 - **Back it up together with `OPAL_HOME`.** With the embedded database, `data/config` and
   `data/opal-config.xml` travel together in the volume. On PostgreSQL the configuration is in the
   server, and the secret key that salts its user passwords and encrypts its stored credentials is still in
@@ -115,6 +119,23 @@ Two things to know:
 The other databases (`MONGO_*`, `MYSQLDATA_*`, `MARIADBDATA_*`, `POSTGRESDATA_*`, and the `*IDS_*`
 ones) are unchanged: they hold the data and the identifiers, and are registered in the
 configuration through Opal's REST API on the first run.
+
+### Migrating the embedded database
+
+Since Opal 6.3.0, an existing instance that runs on the embedded configuration database can move
+it to PostgreSQL with `POSTGRESCONFIG_MIGRATE_EMBEDDED=true`, a one-time switch that sets
+`config.datasource.migrateEmbedded` in `conf/opal-config.properties`:
+
+1. Back up `data/config` and `data/opal-config.xml` together.
+2. Set the `POSTGRESCONFIG_*` variables, pointing at an empty database, plus
+   `POSTGRESCONFIG_MIGRATE_EMBEDDED=true`.
+3. Start the container and read the per-table migration summary in the log.
+4. Check the instance, then remove the variable (or set it to `false`) and restart.
+5. From then on, back up the PostgreSQL database and `data/opal-config.xml` as a pair.
+
+Leaving the variable set is harmless: Opal skips the copy when the target already holds a
+configuration, and logs that the setting can be removed. See "Upgrading to 6.3.0" in Opal's
+[UPGRADE.md](https://github.com/obiba/opal/blob/master/UPGRADE.md).
 
 ### Recovering the embedded database
 
