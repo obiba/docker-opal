@@ -126,16 +126,20 @@ Since Opal 6.3.0, an existing instance that runs on the embedded configuration d
 it to PostgreSQL with `POSTGRESCONFIG_MIGRATE_EMBEDDED=true`, a one-time switch that sets
 `config.datasource.migrateEmbedded` in `conf/opal-config.properties`:
 
-1. Back up `data/config` and `data/opal-config.xml` together.
-2. Set the `POSTGRESCONFIG_*` variables, pointing at an empty database, plus
+1. Start Opal 6.3.0 once on the embedded database, then stop it: the copy needs both databases
+   at the same schema version.
+2. Back up `data/config` and `data/opal-config.xml` together.
+3. Set the `POSTGRESCONFIG_*` variables, pointing at an empty database, plus
    `POSTGRESCONFIG_MIGRATE_EMBEDDED=true`.
-3. Start the container and read the per-table migration summary in the log.
-4. Check the instance, then remove the variable (or set it to `false`) and restart.
-5. From then on, back up the PostgreSQL database and `data/opal-config.xml` as a pair.
+4. Start the container and read the per-table migration summary in the log.
+5. Check the instance, then remove the variable (or set it to `false`) and restart.
+6. From then on, back up the PostgreSQL database and `data/opal-config.xml` as a pair.
 
-Leaving the variable set is harmless: Opal skips the copy when the target already holds a
-configuration, and logs that the setting can be removed. See "Upgrading to 6.3.0" in Opal's
-[UPGRADE.md](https://github.com/obiba/opal/blob/master/UPGRADE.md).
+Do not leave the variable set: Opal skips the copy while PostgreSQL holds a configuration, but
+should that database be replaced by an empty one while `data/config` still exists, the old
+embedded configuration would be copied there again. See "Upgrading to 6.3.0" in Opal's
+[UPGRADE.md](https://github.com/obiba/opal/blob/master/UPGRADE.md) and
+[Moving the Configuration Database to PostgreSQL](https://opaldoc.obiba.org/en/dev/admin/configuration.html#config-db-migration).
 
 ### Recovering the embedded database
 
