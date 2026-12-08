@@ -13,3 +13,7 @@ push:
 
 java-version:
 	docker run --rm --pull always eclipse-temurin:25-jre-resolute java -version
+
+trivy:
+	docker pull obiba/opal:latest
+	@trivy image --severity HIGH,CRITICAL obiba/opal:latest > trivy-report.txt
