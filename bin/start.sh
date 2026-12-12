@@ -1,20 +1,18 @@
 #!/bin/bash
 
 # utils
+# Set field to value in a properties file, uncommenting "#field=" if present, appending otherwise.
+# Key and value go through ENVIRON, so any character in the value (# & / \) is written literally.
 set_property () {
-  field=$1
-  value=$2
   file=$3
   tmpfile=/tmp/`basename ${file}`
-  if grep -q ${field} ${file}
-  then
-    sed -r "s#${field}\s*=.*#${field}=${value}#g" ${file} | \
-      sed -r "s/^#${field}=/${field}=/g" > ${tmpfile}
-  else
-    cat ${file} > ${tmpfile}
-    echo "${field} = ${value}" >> ${tmpfile}
-  fi
-  mv ${tmpfile} ${file}
+  F="$1" V="$2" awk '
+    { key = $0; sub(/^#/, "", key); sub(/[ \t]*=.*/, "", key) }
+    index($0, "=") && key == ENVIRON["F"] { print ENVIRON["F"] "=" ENVIRON["V"]; found = 1; next }
+    { print }
+    END { if (!found) print ENVIRON["F"] " = " ENVIRON["V"] }
+  ' "$file" > "$tmpfile"
+  mv "$tmpfile" "$file"
 }
 
 # Legacy parameters
@@ -110,6 +108,14 @@ then
     if (exec 3<>/dev/tcp/$POSTGRESCONFIG_HOST/$DB_PORT) 2>/dev/null ; then break ; fi
     sleep 2
   done
+else
+  # Back on the embedded H2 database: an empty URL selects it. The properties file is on the volume, so a
+  # previous PostgreSQL setting must be cleared, credentials included (the embedded store would be opened with them).
+  for field in datasource.url datasource.driverClass datasource.username datasource.password hibernate.dialect
+  do
+    set_property "config.$field" "" "$OPAL_HOME/conf/opal-config.properties"
+  done
+  set_property "config.datasource.migrateEmbedded" "false" "$OPAL_HOME/conf/opal-config.properties"
 fi
 
 #
