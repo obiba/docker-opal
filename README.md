@@ -50,6 +50,14 @@ starts Opal directly, which is what a Pod Security `restricted` namespace (`runA
 needs. The volume's ownership is then yours to arrange: give it to uid 10041, or set
 `fsGroup: 10041` on the pod, or Opal will not be able to write its home.
 
+Agate
+-----
+
+Set `AGATE_URL` (or `AGATE_HOST` and `AGATE_PORT`) to let the users of an
+[Agate](https://github.com/obiba/docker-agate) server sign in, and `AGATE_APPLICATION_KEY` to the key of
+the `opal` application in that server. From version 5.1.6, a new Agate has no key for this application:
+set one in the Agate administration pages, and use the same value here.
+
 All-PostgreSQL setup
 --------------------
 

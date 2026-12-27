@@ -144,6 +144,12 @@ else
   set_property "org.obiba.realm.url" "" "$OPAL_HOME/conf/opal-config.properties"
 fi
 
+if [ -n "$AGATE_APPLICATION_KEY" ]
+then
+  echo "Setting Agate application key..."
+  set_property "org.obiba.realm.service.key" "$AGATE_APPLICATION_KEY" "$OPAL_HOME/conf/opal-config.properties"
+fi
+
 #
 # Rock R server
 #
